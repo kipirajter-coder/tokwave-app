@@ -1,6 +1,28 @@
 
 const tg = window.Telegram?.WebApp;
-try { if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#09090c'); tg.setBackgroundColor && tg.setBackgroundColor('#09090c'); tg.setBottomBarColor && tg.setBottomBarColor('#09090c'); } } catch (e) {}
+function applyAppTheme(theme) {
+  const th = theme === 'paper' ? 'paper' : 'studio';
+  document.documentElement.setAttribute('data-theme', th);
+  try { localStorage.setItem('tw_theme', th); } catch (e) {}
+  const bgHex = th === 'paper' ? '#ebe4d6' : '#111110';
+  try {
+    if (tg) {
+      tg.setHeaderColor && tg.setHeaderColor(bgHex);
+      tg.setBackgroundColor && tg.setBackgroundColor(bgHex);
+      tg.setBottomBarColor && tg.setBottomBarColor(bgHex);
+    }
+  } catch (e) {}
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) {
+    const label = th === 'paper' ? 'Включить тёмную тему (Студия)' : 'Включить светлую тему (Бумага)';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+}
+try { if (tg) { tg.ready(); tg.expand(); } } catch (e) {}
+let initTheme = 'studio';
+try { if (localStorage.getItem('tw_theme') === 'paper') initTheme = 'paper'; } catch (e) {}
+applyAppTheme(initTheme);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>'"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const params = new URLSearchParams(location.search);
@@ -217,7 +239,7 @@ async function fetchBlob(f) {
   return p;
 }
 
-const DEFAULT_PLACEHOLDER_COVER = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%231a1a24"/><stop offset="100%" stop-color="%230e0e14"/></linearGradient></defs><rect width="300" height="300" fill="url(%23g)"/><circle cx="150" cy="150" r="70" fill="%23222230" stroke="%23333344" stroke-width="2"/><circle cx="150" cy="150" r="24" fill="%23121218"/><path d="M144 132v26.5a14 14 0 1 0 8 12.5V142h20v-10h-28z" fill="%23ff4d4d"/></svg>';
+const DEFAULT_PLACEHOLDER_COVER = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="%23181816"/><circle cx="150" cy="150" r="70" fill="%2322211e" stroke="%2333322d" stroke-width="2"/><circle cx="150" cy="150" r="24" fill="%23111110"/><path d="M144 132v26.5a14 14 0 1 0 8 12.5V142h20v-10h-28z" fill="%23d41c4e"/></svg>';
 
 window.covErr = function(img) {
   img.onerror = null;
@@ -1713,6 +1735,16 @@ function renderLibrary() {
 }
 const libSelBtn = $('libSelectModeBtn');
 if (libSelBtn) libSelBtn.onclick = () => toggleSelectMode();
+const themeToggleBtn = $('themeToggleBtn');
+if (themeToggleBtn) {
+  themeToggleBtn.onclick = () => {
+    const curTheme = document.documentElement.getAttribute('data-theme') === 'paper' ? 'paper' : 'studio';
+    const nextTheme = curTheme === 'paper' ? 'studio' : 'paper';
+    applyAppTheme(nextTheme);
+    haptic();
+    showToast(nextTheme === 'paper' ? 'Тема: Журнальная бумага' : 'Тема: Аналоговая студия');
+  };
+}
 
 function renderAllTrackLists() {
   if (currentTab === 'library') renderLibrary();
@@ -2211,10 +2243,6 @@ $('plBackBtn').onclick = () => {
 
 const cPlBtn = $('createPlBtn');
 if (cPlBtn) cPlBtn.onclick = openCreatePlaylistDialog;
-const cPlSmallBtn = $('createPlSmallBtn');
-if (cPlSmallBtn) cPlSmallBtn.onclick = openCreatePlaylistDialog;
-const cFirstPlBtn = $('createFirstPlBtn');
-if (cFirstPlBtn) cFirstPlBtn.onclick = openCreatePlaylistDialog;
 
 // =================================================================
 // ПОИСК И ОНЛАЙН СКАЧИВАНИЕ (SMART UNIFIED SEARCH)
