@@ -1568,7 +1568,13 @@ function renderTrackListInto(boxId, list) {
   if (!box) return;
   box.innerHTML = '';
   if (!list.length) {
-    box.innerHTML = '<p class="empty">Здесь пока пусто.</p>';
+    if (boxId === 'tracksList' && (isStaticWithoutBackend() || isBackendOffline)) {
+      box.innerHTML = '<p class="empty">' + (isStaticWithoutBackend()
+        ? 'Подключи запущенный бот через кнопку в Telegram — здесь появится твоя медиатека.'
+        : 'Бот на ПК сейчас офлайн. Включи его и нажми «Проверить связь» выше.') + '</p>';
+    } else {
+      box.innerHTML = '<p class="empty">Здесь пока пусто.</p>';
+    }
     return;
   }
   const a = queue[cur];
