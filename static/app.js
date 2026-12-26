@@ -432,16 +432,6 @@ function ui(wasPlaying = false) {
   if (likeBtn) likeBtn.classList.toggle('on', isLiked);
   if (disBtn) disBtn.classList.toggle('on', isDisliked);
 
-  const nu = $('nextUp');
-  if (nu) {
-    const nx = queue.length > 1 ? queue[(cur + 1) % queue.length] : null;
-    nu.textContent = nx ? (clean(nx.title) + (nx.artist ? ' · ' + nx.artist : '')) : 'Конец очереди';
-  }
-  const nuCard = $('nextUpCard');
-  if (nuCard) {
-    nuCard.onclick = openQueueSheet;
-  }
-
   const lb = $('loopBtn');
   if (lb) {
     lb.innerHTML = I.loop;
@@ -1714,8 +1704,15 @@ function updateFilterPillCounts() {
 function renderLibrary() {
   updateFilterPillCounts();
   const tracks = getLibraryTracks();
+  const selBtn = $('libSelectModeBtn');
+  if (selBtn) {
+    selBtn.style.display = (tracks.length > 0 || selectMode) ? '' : 'none';
+    selBtn.textContent = selectMode ? 'Готово' : 'Выбрать';
+  }
   renderTrackListInto('tracksList', tracks);
 }
+const libSelBtn = $('libSelectModeBtn');
+if (libSelBtn) libSelBtn.onclick = () => toggleSelectMode();
 
 function renderAllTrackLists() {
   if (currentTab === 'library') renderLibrary();
@@ -1755,6 +1752,7 @@ function togglePlSelectMode(enable) {
     updatePlBatchUI();
   }
   haptic();
+  syncTgBackButton();
   renderPlaylistsView();
 }
 
@@ -2207,6 +2205,7 @@ function openCreatePlaylistDialog() {
 $('plBackBtn').onclick = () => {
   viewingPlaylistKey = null;
   haptic();
+  syncTgBackButton();
   renderPlaylistsView();
 };
 
@@ -3004,16 +3003,6 @@ if (fullOptionsBtn) {
     sheet(t, null, true);
   };
 }
-const fullEditEl = $('fullEditBtn');
-if (fullEditEl) {
-  fullEditEl.onclick = () => {
-    const t = queue[cur];
-    if (!t) return;
-    haptic();
-    sheet(t, 'edit', true);
-  };
-}
-
 const coverWrap = document.querySelector('.cover-wrapper');
 if (coverWrap) {
   let touchStartX = 0, touchStartY = 0, swiped = false, isDragging = false;
@@ -3124,6 +3113,40 @@ $('shuffleBtn').onclick = () => {
     play(0);
   }
 };
+
+// Нативная кнопка «Назад» в Telegram Mini App
+function syncTgBackButton() {
+  const bb = tg?.BackButton;
+  if (!bb) return;
+  const anyOpen =
+    !$('sheet')?.classList.contains('hidden') ||
+    !$('fxModal')?.classList.contains('hidden') ||
+    !$('trimModal')?.classList.contains('hidden') ||
+    !$('full')?.classList.contains('hidden') ||
+    selectMode ||
+    plSelectMode ||
+    Boolean(viewingPlaylistKey);
+  try { anyOpen ? bb.show() : bb.hide(); } catch (e) {}
+}
+if (tg?.BackButton) {
+  try {
+    tg.BackButton.onClick(() => {
+      if (!$('sheet')?.classList.contains('hidden')) { closeSheet(); return; }
+      if (!$('fxModal')?.classList.contains('hidden')) { $('fxCloseBtn')?.click(); return; }
+      if (!$('trimModal')?.classList.contains('hidden')) { $('trimCloseBtn')?.click(); return; }
+      if (!$('full')?.classList.contains('hidden')) { $('full').classList.add('hidden'); return; }
+      if (selectMode) { toggleSelectMode(false); return; }
+      if (plSelectMode) { togglePlSelectMode(false); return; }
+      if (viewingPlaylistKey) { viewingPlaylistKey = null; renderPlaylistsView(); return; }
+    });
+    const backObs = new MutationObserver(syncTgBackButton);
+    ['sheet', 'fxModal', 'trimModal', 'full', 'playlistDetail'].forEach(id => {
+      const el = $(id);
+      if (el) backObs.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+    backObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+}
 
 restoreLibraryFromLocalCache();
 load();
