@@ -2682,17 +2682,24 @@ input[type=range]:active::-moz-range-thumb { transform: scale(1.3); }
   background: rgba(255, 51, 92, 0.14);
   padding: 3px 9px;
   border-radius: 12px;
+  white-space: nowrap;
+  flex: none;
 }
+.sbox button.queue-sheet-close,
 .queue-sheet-close {
   background: var(--surface-card);
   border: 1px solid var(--border);
   color: var(--text-muted);
   width: 32px;
   height: 32px;
+  padding: 0;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
+  gap: 0;
+  text-align: center;
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
@@ -3477,6 +3484,6 @@ input[type=range]:active::-moz-range-thumb { transform: scale(1.3); }
 <div id="twToast" class="tw-toast hidden"></div>
 <div id="sheet" class="sheet hidden"><div class="sbox" id="sbox"></div></div>
 <audio id="playerAudio" preload="auto" playsinline webkit-playsinline crossorigin="anonymous" style="display:none"></audio>
-<script src="./static/app.js?v=20261226d" defer></script>
+<script src="./static/app.js?v=20261226e" defer></script>
 </body>
 </html>
