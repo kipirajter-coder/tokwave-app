@@ -11,24 +11,18 @@
 <style>
 :root {
   --bg: #09090c;
-  --bg-elevated: #131318;
   --surface: rgba(255, 255, 255, 0.045);
   --surface-hover: rgba(255, 255, 255, 0.08);
-  --surface-active: rgba(255, 255, 255, 0.13);
   --surface-card: #141419;
-  --surface-card-hover: #191920;
   --border: rgba(255, 255, 255, 0.065);
   --border-focus: rgba(255, 255, 255, 0.16);
   --text-main: #f8f8fa;
   --text-secondary: rgba(255, 255, 255, 0.65);
   --text-muted: rgba(255, 255, 255, 0.42);
   --brand: #ff335c;
-  --brand-end: #ff6036;
   --brand-gradient: linear-gradient(135deg, #ff335c 0%, #ff6036 100%);
-  --brand-soft: rgba(255, 51, 92, 0.12);
   --brand-glow: 0 8px 24px -4px rgba(255, 51, 92, 0.42);
   --danger: #ff4757;
-  --danger-soft: rgba(255, 71, 87, 0.12);
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
@@ -60,6 +54,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app-view::-webkit-scrollbar, 
 
 body {
   min-height: 100vh;
+  min-height: var(--tg-viewport-stable-height, 100dvh);
   -webkit-user-select: none;
   user-select: none;
   overflow-x: hidden;
@@ -69,6 +64,7 @@ body {
 .app-view {
   padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(142px + env(safe-area-inset-bottom, 16px));
   min-height: 100vh;
+  min-height: var(--tg-viewport-stable-height, 100dvh);
   max-width: 580px;
   margin: 0 auto;
 }
@@ -2714,12 +2710,15 @@ input[type=range]:active::-moz-range-thumb { transform: scale(1.3); }
 .queue-sheet-list {
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   padding: 6px 0 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   -webkit-overflow-scrolling: touch;
 }
+.queue-sheet-list::-webkit-scrollbar { display: none; }
 .queue-item {
   display: flex;
   align-items: center;
@@ -2850,6 +2849,7 @@ input[type=range]:active::-moz-range-thumb { transform: scale(1.3); }
       <h1>TokWave</h1>
     </div>
     <div class="hdr-right">
+      <button id="libSelectModeBtn" type="button" class="pill-btn" style="display:none">Выбрать</button>
       <span id="userSub"></span>
     </div>
   </header>
@@ -3484,6 +3484,6 @@ input[type=range]:active::-moz-range-thumb { transform: scale(1.3); }
 <div id="twToast" class="tw-toast hidden"></div>
 <div id="sheet" class="sheet hidden"><div class="sbox" id="sbox"></div></div>
 <audio id="playerAudio" preload="auto" playsinline webkit-playsinline crossorigin="anonymous" style="display:none"></audio>
-<script src="./static/app.js?v=20261226e" defer></script>
+<script src="./static/app.js?v=20261226f" defer></script>
 </body>
 </html>
