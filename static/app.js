@@ -1778,17 +1778,17 @@ if (plDelBtn) {
     });
     togglePlSelectMode(false);
     renderPlaylistsView();
-    toast('Удаление плейлистов...');
+    showToast('Удаление плейлистов...');
     try {
       const r = await api('/api/delete_playlist', { pl_ids: keys });
       const res = await r.json();
       if (res.ok) {
-        toast('Плейлисты удалены: ' + count);
+        showToast('Плейлисты удалены: ' + count);
       } else {
-        toast(res.error || 'Ошибка удаления');
+        showToast(res.error || 'Ошибка удаления');
       }
     } catch (e) {
-      toast('Ошибка связи с сервером');
+      showToast('Ошибка связи с сервером');
     }
     await load();
   };
@@ -2010,7 +2010,7 @@ function renderPlaylistDetail() {
   // Кнопки управления
   $('plPlayAllBtn').onclick = () => {
     if (!tracks.length) {
-      toast('В этом плейлисте пока нет треков');
+      showToast('В этом плейлисте пока нет треков');
       return;
     }
     queue = [...tracks];
@@ -2018,7 +2018,7 @@ function renderPlaylistDetail() {
   };
   $('plShuffleBtn').onclick = () => {
     if (!tracks.length) {
-      toast('В этом плейлисте пока нет треков');
+      showToast('В этом плейлисте пока нет треков');
       return;
     }
     const v = [...tracks];
@@ -2077,14 +2077,14 @@ function openPlaylistOptionsMenu(key) {
     if (viewingPlaylistKey === key) viewingPlaylistKey = null;
     renderPlaylistsView();
     haptic();
-    toast('Удаление плейлиста...');
+    showToast('Удаление плейлиста...');
     try {
       const r = await api('/api/delete_playlist', { pl_id: key });
       const res = await r.json();
-      if (res.ok) toast('Плейлист удален');
-      else toast(res.error || 'Ошибка удаления');
+      if (res.ok) showToast('Плейлист удален');
+      else showToast(res.error || 'Ошибка удаления');
     } catch (e) {
-      toast('Ошибка связи с сервером');
+      showToast('Ошибка связи с сервером');
     }
     await load();
   }, 'danger', '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>');
@@ -2113,14 +2113,14 @@ function openRenamePlaylistDialog(key) {
     haptic();
     pl.name = n;
     renderPlaylistsView();
-    toast('Сохранение...');
+    showToast('Сохранение...');
     try {
       const r = await api('/api/rename_playlist', { pl_id: key, name: n });
       const res = await r.json();
-      if (res.ok) toast('Плейлист переименован');
-      else toast(res.error || 'Ошибка');
+      if (res.ok) showToast('Плейлист переименован');
+      else showToast(res.error || 'Ошибка');
     } catch (e) {
-      toast('Ошибка связи');
+      showToast('Ошибка связи');
     }
     await load();
   };
@@ -2162,7 +2162,7 @@ function openCreatePlaylistDialog() {
         renderPlaylistsView();
       }
     } catch (e) {
-      toast('Ошибка создания плейлиста');
+      showToast('Ошибка создания плейлиста');
     }
   };
   b.appendChild(btn);
@@ -2265,7 +2265,7 @@ if (searchPasteBtn) {
         haptic();
       }
     } catch (e) {
-      toast('Вставь ссылку вручную в поле');
+      showToast('Вставь ссылку вручную в поле');
     }
   };
 }
@@ -2341,7 +2341,7 @@ $('addBtn').onclick = async () => {
       if ($('ttUrlInput')) $('ttUrlInput').value = '';
       renderSearchResults();
       st.textContent = 'Добавлено: ' + (d.title || '');
-      toast('Звук успешно добавлен в медиатеку! 🎵');
+      showToast('Звук успешно добавлен в медиатеку');
       await load();
     } else {
       st.textContent = d.error || 'Не получилось скачать. Проверь ссылку и попробуй ещё раз.';
@@ -2484,7 +2484,7 @@ $('batchFolderBtn').onclick = () => {
       haptic();
       await api('/api/copy_to_playlist', { target_pl: k, track_ids: ids });
       await load();
-      toast('Треки добавлены в «' + playlists[k].name + '»');
+      showToast('Треки добавлены в «' + playlists[k].name + '»');
     });
   });
 
@@ -2523,10 +2523,10 @@ function sheet(t, m, fromFull = false) {
         if (!name) return;
         closeSheet();
         haptic();
-        toast('Создание плейлиста...');
+        showToast('Создание плейлиста...');
         await api('/api/copy_to_playlist', { new_pl_name: name, track: t });
         await load();
-        toast('Трек добавлен в «' + name + '»');
+        showToast('Трек добавлен в «' + name + '»');
       };
       b.appendChild(createBtn);
       add('Назад', () => sheet(t, 'folder'));
@@ -2540,7 +2540,7 @@ function sheet(t, m, fromFull = false) {
         haptic();
         await api('/api/copy_to_playlist', { target_pl: k, track: t });
         await load();
-        toast('Трек добавлен в «' + playlists[k].name + '»');
+        showToast('Трек добавлен в «' + playlists[k].name + '»');
       }, '', '<svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>'));
     }
     add('Назад', () => sheet(t));
