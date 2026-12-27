@@ -65,7 +65,16 @@ function setOfflineUI(offline, customDesc) {
   const desc = $('offlineBannerDesc');
   if (desc && customDesc) desc.textContent = customDesc;
 }
-function fetchWithTimeout(url, opts = {}, ms = 6000) {
+function formatFetchErr(err, timeoutMs) {
+  if (!err) return 'нет ответа';
+  if (err.name === 'AbortError') return 'таймаут ' + Math.round((timeoutMs || 15000) / 1000) + 'с';
+  return String(err.message || err).slice(0, 60);
+}
+function apiHostLabel() {
+  if (!API_BASE) return location.host;
+  try { return new URL(API_BASE).host; } catch (e) { return API_BASE; }
+}
+function fetchWithTimeout(url, opts = {}, ms = 15000) {
   if (opts.signal) return fetch(url, opts);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
@@ -194,7 +203,8 @@ const api = (u, body, extraOpts = {}) => {
     showToast('Бот на ПК не подключён');
     return Promise.reject(new Error('offline'));
   }
-  return fetch(apiUrl(u), { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ uid, ...body }), ...extraOpts });
+  return fetch(apiUrl(u), { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ uid, ...body }), ...extraOpts })
+    .then(r => { if (r.ok && isBackendOffline) setOfflineUI(false); return r; });
 };
 
 const I = {
@@ -223,7 +233,7 @@ function setSrcBlob(b) {
 async function fetchBlob(f) {
   const hit = memCache.get(f);
   if (hit) return hit;
-  const p = fetch(turl(f), { cache: 'force-cache' })
+  const p = fetchWithTimeout(turl(f), { cache: 'force-cache' }, 20000)
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
     .then(b => {
       if (!b || b.size < 1000) throw new Error('empty');
@@ -351,6 +361,7 @@ async function play(idx, dir = null) {
     }
     applyLiveFxToAudio();
     await audio.play();
+    if (isBackendOffline) setOfflineUI(false);
     haptic();
     $('npArtist').textContent = t.artist || '';
   } catch (e) {
@@ -363,11 +374,13 @@ async function play(idx, dir = null) {
       setSrcBlob(b);
       applyLiveFxToAudio();
       await audio.play();
+      if (isBackendOffline) setOfflineUI(false);
       $('npArtist').textContent = t.artist || '';
     } catch (e2) {
       if (id !== reqSeq) return;
-      $('npArtist').textContent = (isStaticWithoutBackend() || isBackendOffline) ? 'Бот офлайн' : 'Нажми Play для старта';
-      if (isStaticWithoutBackend() || isBackendOffline) showToast('Аудио доступно, когда бот на ПК запущен');
+      const errTxt = formatFetchErr(e2, 20000);
+      $('npArtist').textContent = (isStaticWithoutBackend() || isBackendOffline) ? ('Нет связи: ' + errTxt) : 'Нажми Play для старта';
+      if (isStaticWithoutBackend() || isBackendOffline) showToast('Аудио не загрузилось (' + errTxt + ')');
     }
   } finally {
     if (id === reqSeq) {
@@ -2803,9 +2816,20 @@ async function load() {
     const box = $('tracksList');
     if (box) box.innerHTML = '<p class="empty">Загружаю медиатеку…</p>';
   }
+  const timeoutMs = API_BASE ? 15000 : 10000;
   try {
-    const timeoutMs = API_BASE ? 6000 : 10000;
-    const r = await fetchWithTimeout(apiUrl('/api/user_tracks?uid=' + encodeURIComponent(uid) + '&t=' + Date.now()), { headers: tgInitData ? { 'X-Telegram-Init-Data': tgInitData } : {} }, timeoutMs);
+    let r = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        r = await fetchWithTimeout(apiUrl('/api/user_tracks?uid=' + encodeURIComponent(uid) + '&t=' + Date.now()), { headers: tgInitData ? { 'X-Telegram-Init-Data': tgInitData } : {} }, timeoutMs);
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) await new Promise(res => setTimeout(res, 800));
+      }
+    }
+    if (!r) throw lastErr || new Error('Нет ответа');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     if (!d || typeof d !== 'object' || !d.playlists || typeof d.playlists !== 'object' || !Array.isArray(d.playlists.fav_all?.tracks)) {
@@ -2899,13 +2923,15 @@ async function load() {
     if (!recsLoaded) { recsLoaded = true; loadRecommendations(); }
   } catch (e) {
     isLibLoading = false;
+    const reason = formatFetchErr(e, timeoutMs);
+    const host = apiHostLabel();
     const hasCachedTracks = (playlists.fav_all?.tracks || []).length > 0;
     setOfflineUI(true, hasCachedTracks
-      ? 'Бот на ПК сейчас не запущен — показана сохранённая копия медиатеки, настройки и DJ-эффекты.'
-      : 'Бот на ПК сейчас не запущен. Запусти Bot.py и нажми «Проверить связь».');
+      ? ('Нет связи с ' + host + ' (' + reason + '). Показана сохранённая копия.')
+      : ('Нет связи с ' + host + ' (' + reason + '). Проверь, запущен ли Bot.py.'));
     if (!hasCachedTracks) {
       const box = $('tracksList');
-      if (box) box.innerHTML = '<p class="empty">Бот на ПК сейчас офлайн. Включи его и нажми «Проверить связь» выше.</p>';
+      if (box) box.innerHTML = '<p class="empty">Нет связи с ' + esc(host) + ' (' + esc(reason) + ').</p>';
     }
   }
 }
