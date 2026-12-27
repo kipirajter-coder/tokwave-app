@@ -56,6 +56,7 @@ const assetUrl = path => {
   return path;
 };
 let isBackendOffline = false;
+let isLibLoading = false;
 function setOfflineUI(offline, customDesc) {
   isBackendOffline = Boolean(offline);
   const banner = $('offlineBanner');
@@ -1609,6 +1610,8 @@ function renderTrackListInto(boxId, list) {
       box.innerHTML = '<p class="empty">' + (isStaticWithoutBackend()
         ? 'Подключи запущенный бот через кнопку в Telegram — здесь появится твоя медиатека.'
         : 'Бот на ПК сейчас офлайн. Включи его и нажми «Проверить связь» выше.') + '</p>';
+    } else if (boxId === 'tracksList' && isLibLoading && !(playlists.fav_all?.tracks || []).length) {
+      box.innerHTML = '<p class="empty">Загружаю медиатеку…</p>';
     } else {
       box.innerHTML = '<p class="empty">Здесь пока пусто.</p>';
     }
@@ -2770,7 +2773,7 @@ function restoreLibraryFromLocalCache() {
     const raw = localStorage.getItem('tw_lib_cache_' + (uid || 'def'));
     if (!raw) return false;
     const d = JSON.parse(raw);
-    if (!d || !d.playlists || !d.playlists.fav_all) return false;
+    if (!d || !d.playlists || !d.playlists.fav_all || !(d.playlists.fav_all.tracks || []).length) return false;
     playlists = d.playlists || {};
     taste = d.taste || {};
     customCovers = d.custom_covers || [];
@@ -2795,11 +2798,20 @@ async function load() {
     }
     return;
   }
+  isLibLoading = true;
+  if (!(playlists.fav_all?.tracks || []).length && currentTab === 'library') {
+    const box = $('tracksList');
+    if (box) box.innerHTML = '<p class="empty">Загружаю медиатеку…</p>';
+  }
   try {
     const timeoutMs = API_BASE ? 6000 : 10000;
     const r = await fetchWithTimeout(apiUrl('/api/user_tracks?uid=' + encodeURIComponent(uid) + '&t=' + Date.now()), { headers: tgInitData ? { 'X-Telegram-Init-Data': tgInitData } : {} }, timeoutMs);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    if (!d || typeof d !== 'object' || !d.playlists || typeof d.playlists !== 'object' || !Array.isArray(d.playlists.fav_all?.tracks)) {
+      throw new Error('Invalid library payload');
+    }
+    isLibLoading = false;
     setOfflineUI(false);
     playlists = d.playlists || {};
     taste = d.taste || {};
@@ -2886,6 +2898,7 @@ async function load() {
     if (currentTab === 'playlists') renderPlaylistsView();
     if (!recsLoaded) { recsLoaded = true; loadRecommendations(); }
   } catch (e) {
+    isLibLoading = false;
     const hasCachedTracks = (playlists.fav_all?.tracks || []).length > 0;
     setOfflineUI(true, hasCachedTracks
       ? 'Бот на ПК сейчас не запущен — показана сохранённая копия медиатеки, настройки и DJ-эффекты.'
